@@ -1,0 +1,40 @@
+# c2rust 项目配置示例：一个简单 C 库
+#
+# 与 libzmq 配置对比：本配置没有任何 libzmq 特定字段。
+# 任何 C 库只需：
+#   1. 指向 src_root
+#   2. 指向 public header
+#   3. 填写 build 命令
+# 即可启动 c2rust pipeline。
+
+project:
+  name: "counter"
+  src_root: "src"
+  tests_root: "tests"
+  public_header: "include/counter.h"
+
+output:
+  rust_crate: "rust_out"
+  crate_name: "counter_rs"
+  base_path: "/tmp/example-c-lib"
+
+build:
+  configure: []  # 无需 cmake，直接 gcc
+  make: ["gcc", "-c", "src/counter.c", "-Iinclude", "-o", "build/counter.o"]
+  static_lib: "build/counter.o"
+
+ffi:
+  enabled: true
+  header: "include/counter.h"
+  static_lib: "build/counter.o"
+  link_libs: []
+
+verify:
+  perf_threshold_pct: 95.0
+  unsafe_threshold_pct: 10.0
+  max_parallel_translations: 4
+  test_count_target: 0
+
+modules:
+  "根模块":
+    - "counter.c"

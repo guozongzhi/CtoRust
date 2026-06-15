@@ -1,0 +1,196 @@
+# c2rust 项目配置示例：libzmq
+#
+# 任何 C/C++ 项目都可以复制此文件并修改：
+#   1. project.src_root: 源码根目录
+#   2. ffi.header: 公共头文件（用于生成 FFI）
+#   3. modules: 模块分组（按文件名前缀/特性）
+#   4. verify: 验证阈值
+#
+# 从 my_harness/ 提交根目录运行：
+#   PYTHONPATH=work python3 -m harness.cli --config work/harness/config.libzmq.yaml all
+
+project:
+  name: "libzmq"
+  src_root: "code/libzmq-master/src"
+  tests_root: "code/libzmq-master/tests"
+  perf_root: "code/libzmq-master/perf"
+  build_dir: "code/libzmq-master/build"
+  public_header: "include/zmq.h"
+  extra_c_flags: ["-DZMQ_CUSTOM_PLATFORM_HPP"]
+
+output:
+  rust_crate: "code/libzmq_rust"
+  crate_name: "libzmq_rs"
+  # code/ 不进入提交包；它与 my_harness/ 同级放置。
+  base_path: ".."
+
+build:
+  configure:
+    - "cmake"
+    - ".."
+    - "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
+    - "-DBUILD_TESTS=OFF"
+    - "-DENABLE_DRAFTS=OFF"
+    - "-DBUILD_SHARED=OFF"
+    - "-DBUILD_STATIC=ON"
+  make: ["make", "-j4"]
+  static_lib: "lib/libzmq.a"
+
+# 启用 FFI 桥接：自动从 include/zmq.h 生成 Rust 绑定
+ffi:
+  enabled: true
+  header: "code/libzmq-master/include/zmq.h"
+  static_lib: "code/libzmq-master/build/lib/libzmq.a"
+  link_libs: []
+  target_os_libs:
+    macos: ["c++"]
+    linux: ["stdc++"]
+    windows: []
+
+# 验证阈值（竞赛要求）
+verify:
+  perf_threshold_pct: 95.0
+  unsafe_threshold_pct: 10.0
+  max_parallel_translations: 4
+  test_count_target: 139
+
+# 模块分组（按依赖深度 + 业务领域）
+modules:
+  "基础数据结构":
+    - "err.cpp"
+    - "atomic_counter.hpp"
+    - "atomic_ptr.hpp"
+    - "blob.hpp"
+    - "array.hpp"
+    - "msg.cpp"
+    - "ypipe.hpp"
+    - "yqueue.hpp"
+    - "pipe.hpp"
+    - "pipe.cpp"
+    - "dbuffer.hpp"
+    - "mailbox.hpp"
+    - "mailbox.cpp"
+    - "mailbox_safe.cpp"
+    - "clock.cpp"
+    - "thread.cpp"
+    - "timers.cpp"
+    - "address.cpp"
+    - "ip.cpp"
+    - "tcp.cpp"
+  "上下文和 I/O":
+    - "ctx.cpp"
+    - "io_thread.cpp"
+    - "reaper.cpp"
+    - "io_object.cpp"
+    - "poller_base.hpp"
+    - "poller_base.cpp"
+    - "polling_util.cpp"
+    - "epoll.cpp"
+    - "kqueue.cpp"
+    - "select.cpp"
+    - "poll.cpp"
+    - "devpoll.cpp"
+    - "pollset.cpp"
+    - "signaler.cpp"
+    - "ip_resolver.cpp"
+    - "tcp_address.cpp"
+    - "ipc_address.cpp"
+    - "udp_address.cpp"
+    - "socket_poller.cpp"
+    - "endpoint.cpp"
+  "Socket 基类和简单类型":
+    - "socket_base.cpp"
+    - "own.hpp"
+    - "own.cpp"
+    - "object.hpp"
+    - "object.cpp"
+    - "session_base.cpp"
+    - "options.cpp"
+    - "pair.cpp"
+    - "pub.cpp"
+    - "sub.cpp"
+    - "push.cpp"
+    - "pull.cpp"
+    - "dealer.cpp"
+    - "router.cpp"
+    - "stream.cpp"
+    - "req.cpp"
+    - "rep.cpp"
+  "复杂 Socket 类型":
+    - "xpub.cpp"
+    - "xsub.cpp"
+    - "mtrie.cpp"
+    - "generic_mtrie_impl.hpp"
+    - "trie.cpp"
+    - "radix_tree.cpp"
+    - "server.cpp"
+    - "client.cpp"
+    - "radio.cpp"
+    - "dish.cpp"
+    - "gather.cpp"
+    - "scatter.cpp"
+    - "dgram.cpp"
+    - "peer.cpp"
+    - "channel.cpp"
+  "传输层":
+    - "tcp_listener.cpp"
+    - "tcp_connecter.cpp"
+    - "ipc_listener.cpp"
+    - "ipc_connecter.cpp"
+    - "udp_engine.cpp"
+    - "ws_engine.cpp"
+    - "wss_engine.cpp"
+    - "zmtp_engine.cpp"
+    - "stream_engine_base.cpp"
+    - "stream_connecter_base.cpp"
+    - "stream_listener_base.cpp"
+    - "v1_decoder.cpp"
+    - "v1_encoder.cpp"
+    - "v2_decoder.cpp"
+    - "v2_encoder.cpp"
+    - "v3_1_encoder.cpp"
+    - "ws_decoder.cpp"
+    - "ws_encoder.cpp"
+    - "norm_engine.cpp"
+    - "pgm_receiver.cpp"
+    - "pgm_sender.cpp"
+    - "pgm_socket.cpp"
+    - "raw_engine.cpp"
+    - "tipc_connecter.cpp"
+    - "tipc_listener.cpp"
+    - "tipc_address.cpp"
+    - "vmci_connecter.cpp"
+    - "vmci_listener.cpp"
+    - "vmci.cpp"
+    - "vmci_address.cpp"
+    - "ws_connecter.cpp"
+    - "ws_listener.cpp"
+    - "ws_address.cpp"
+    - "wss_address.cpp"
+    - "socks_connecter.cpp"
+    - "socks.cpp"
+  "安全机制":
+    - "null_mechanism.cpp"
+    - "mechanism.cpp"
+    - "mechanism_base.cpp"
+    - "curve_client.cpp"
+    - "curve_server.cpp"
+    - "curve_mechanism_base.cpp"
+    - "plain_client.cpp"
+    - "plain_server.cpp"
+    - "gssapi_client.cpp"
+    - "gssapi_server.cpp"
+    - "gssapi_mechanism_base.cpp"
+    - "zap_client.cpp"
+  "公共 API 层":
+    - "zmq.cpp"
+    - "zmq_utils.cpp"
+    - "proxy.cpp"
+    - "dist.cpp"
+    - "fq.cpp"
+    - "lb.cpp"
+    - "random.cpp"
+    - "decoder_allocators.cpp"
+    - "raw_decoder.cpp"
+    - "raw_encoder.cpp"
+    - "metadata.cpp"
